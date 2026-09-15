@@ -13,7 +13,6 @@ export default function TaskModal({open,onClose,onAdd,opportunities}){
     if(!title) return
     onAdd({id:Date.now().toString(), title, due, priority, related, completed:false})
     setTitle(''); setDue(''); setPriority('Medium'); setRelated('')
-    onClose()
   }
 
   return (
@@ -33,7 +32,7 @@ export default function TaskModal({open,onClose,onAdd,opportunities}){
           <label>Related opportunity
             <select value={related} onChange={e=>setRelated(e.target.value)}>
               <option value="">None</option>
-              {opportunities.map(o=>(<option key={o.id} value={o.title}>{o.title}</option>))}
+              {opportunities.map(o=>(<option key={o._id || o.id} value={o.title || o.name}>{o.title || o.name}</option>))}
             </select>
           </label>
           <div className="modal-actions">

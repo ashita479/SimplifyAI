@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthVisual from '../components/AuthVisual'
 import BrandLogo from '../components/BrandLogo'
@@ -9,6 +9,12 @@ export default function Login(){
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
   const [errors, setErrors] = useState({})
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(()=>{
+    // clear any previous errors when the page mounts
+    setErrors({})
+  }, [])
 
   function validate(){
     const e = {}
@@ -18,13 +24,36 @@ export default function Login(){
     return e
   }
 
-  function onSubmit(ev){
+  async function onSubmit(ev){
     ev.preventDefault()
     const e = validate()
     setErrors(e)
     if(Object.keys(e).length === 0){
-      // No real auth — navigate to dashboard
-      navigate('/app/dashboard')
+      // clear previous form errors before sending request
+      setErrors({})
+      setIsLoading(true)
+      try{
+        const res = await fetch('http://localhost:5000/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        })
+        const data = await res.json().catch(()=>({}))
+        if(res.ok && data.token){
+          // Save token only after a successful login response
+          try { localStorage.setItem("token", data.token) } catch(e){}
+          if(data.user) try{ localStorage.setItem('user', JSON.stringify(data.user)) } catch(e){}
+          // Navigate to dashboard (existing flow)
+          navigate('/app/dashboard')
+          return
+        }
+
+        setErrors(prev=>({ ...prev, form: data.message || 'Login failed' }))
+      }catch(err){
+        setErrors(prev=>({ ...prev, form: 'Network error' }))
+      }finally{
+        setIsLoading(false)
+      }
     }
   }
 
@@ -60,7 +89,8 @@ export default function Login(){
             <a className="muted link-small">Forgot password?</a>
           </div>
 
-          <button className="btn primary" type="submit">Login</button>
+          {errors.form && <div className="field-error">{errors.form}</div>}
+          <button className="btn primary" type="submit" disabled={isLoading}>{isLoading ? 'Signing in...' : 'Login'}</button>
         </form>
 
         <div className="auth-foot muted">

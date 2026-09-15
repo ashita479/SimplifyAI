@@ -9,6 +9,7 @@ import Dashboard from './pages/app/Dashboard'
 import Add from './pages/app/Add'
 import Opportunities from './pages/app/Opportunities'
 import Tasks from './pages/app/Tasks'
+import Applications from './pages/app/Applications'
 import Assistant from './pages/app/Assistant'
 import Profile from './pages/app/Profile'
 import OpportunityDetails from './pages/app/OpportunityDetails'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="opportunities" element={<Opportunities />} />
         <Route path="opportunities/:id" element={<OpportunityDetails />} />
         <Route path="tasks" element={<Tasks />} />
+        <Route path="applications" element={<Applications />} />
         <Route path="assistant" element={<Assistant />} />
         <Route path="profile" element={<Profile />} />
       </Route>

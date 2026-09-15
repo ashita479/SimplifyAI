@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Stepper from '../components/Stepper'
 import BrandLogo from '../components/BrandLogo'
@@ -20,6 +20,63 @@ export default function ProfileSetup(){
     fullName: '', year: '', branch: '', skills: [], interests: [], roles: [], opportunities: []
   })
   const [errors, setErrors] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadProfile(){
+      const token = localStorage.getItem('token')
+      if(!token){
+        if(active) setLoading(false)
+        return
+      }
+
+      try {
+        const res = await fetch('http://localhost:5000/api/profile', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if(!active) return
+
+        if(res.ok){
+          const profile = await res.json().catch(() => null)
+          if(profile){
+            setData(prev => ({
+              ...prev,
+              year: profile.year || '',
+              branch: profile.branch || '',
+              skills: Array.isArray(profile.skills) ? profile.skills : [],
+              interests: Array.isArray(profile.interests) ? profile.interests : [],
+              roles: Array.isArray(profile.targetRoles) ? profile.targetRoles : [],
+            }))
+          }
+        }
+      } catch (err) {
+        // ignore missing/no profile and keep existing form flow
+      } finally {
+        if(active) setLoading(false)
+      }
+    }
+
+    const savedUser = localStorage.getItem('user')
+    if(savedUser){
+      try {
+        const parsed = JSON.parse(savedUser)
+        if(parsed && parsed.name){
+          setData(prev => ({ ...prev, fullName: parsed.name }))
+        }
+      } catch (err) {
+        // ignore malformed user data
+      }
+    }
+
+    loadProfile()
+    return () => { active = false }
+  }, [])
 
   function updateField(key, value){
     setData(prev=>({ ...prev, [key]: value }))
@@ -61,11 +118,48 @@ export default function ProfileSetup(){
     setStep(s=>Math.max(s-1,0))
   }
 
-  function finish(){
-    if(validateStep()){
-      // store in frontend state only — could later be persisted
-      console.log('Profile data', data)
+  async function finish(){
+    if(!validateStep()) return
+
+    const token = localStorage.getItem('token')
+    if(!token){
+      setErrors({ submit: 'Please log in again.' })
+      return
+    }
+
+    setSaving(true)
+    setErrors({})
+
+    try {
+      const payload = {
+        year: data.year,
+        branch: data.branch,
+        skills: data.skills,
+        interests: data.interests,
+        targetRoles: data.roles,
+      }
+
+      const res = await fetch('http://localhost:5000/api/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const result = await res.json().catch(() => ({}))
+
+      if(!res.ok){
+        setErrors({ submit: result?.message || 'Unable to save your profile right now.' })
+        return
+      }
+
       navigate('/app/dashboard')
+    } catch (err) {
+      setErrors({ submit: 'Something went wrong while saving your profile.' })
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -175,9 +269,13 @@ export default function ProfileSetup(){
                 {errors.opportunities && <div className="field-error">{errors.opportunities}</div>}
               </div>
 
+              {errors.submit && <div className="field-error">{errors.submit}</div>}
+
               <div className="profile-actions">
                 <button className="btn" onClick={back}>← Back</button>
-                <button className="btn primary" onClick={finish}>Finish Setup →</button>
+                <button className="btn primary" onClick={finish} disabled={saving}>
+                  {saving ? 'Saving...' : 'Finish Setup →'}
+                </button>
               </div>
             </div>
           )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthVisual from '../components/AuthVisual'
 import BrandLogo from '../components/BrandLogo'
@@ -10,6 +10,12 @@ export default function Signup(){
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState({})
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(()=>{
+    // clear any previous errors when the page mounts
+    setErrors({})
+  }, [])
 
   function validate(){
     const e = {}
@@ -22,13 +28,35 @@ export default function Signup(){
     return e
   }
 
-  function onSubmit(ev){
+  async function onSubmit(ev){
     ev.preventDefault()
     const e = validate()
     setErrors(e)
     if(Object.keys(e).length === 0){
-      // No real account creation — navigate to profile setup
-      navigate('/profile-setup')
+      // clear previous form errors before sending request
+      setErrors({})
+      setIsLoading(true)
+      try{
+        const res = await fetch('http://localhost:5000/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password }),
+        })
+
+        const data = await res.json().catch(()=>({}))
+        if(res.status === 201){
+          // Signup succeeded — go to onboarding/profile setup
+          navigate('/profile-setup')
+          return
+        }
+
+        // Show server-side error
+        setErrors(prev=>({ ...prev, form: data.message || 'Signup failed' }))
+      }catch(err){
+        setErrors(prev=>({ ...prev, form: 'Network error' }))
+      }finally{
+        setIsLoading(false)
+      }
     }
   }
 
@@ -69,7 +97,8 @@ export default function Signup(){
             {errors.confirm && <div className="field-error">{errors.confirm}</div>}
           </label>
 
-          <button className="btn primary" type="submit">Create Account</button>
+          {errors.form && <div className="field-error">{errors.form}</div>}
+          <button className="btn primary" type="submit" disabled={isLoading}>{isLoading ? 'Creating...' : 'Create Account'}</button>
         </form>
 
         <div className="auth-foot muted">
