@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-
-const API_BASE = 'http://localhost:5000/api'
+import { apiFetch, API_BASE } from '../../lib/api'
 const statusOptions = ['All', 'saved', 'applied', 'rejected', 'selected']
 
 function formatDate(value){
@@ -37,24 +36,6 @@ export default function Applications(){
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  async function fetchWithAuth(url, options = {}){
-    const token = localStorage.getItem('token')
-    const headers = { ...(options.headers || {}) }
-
-    if (token) {
-      headers.Authorization = `Bearer ${token}`
-    }
-
-    const res = await fetch(url, { ...options, headers })
-    const data = await res.json().catch(() => ({}))
-
-    if (!res.ok) {
-      throw new Error(data?.message || 'Request failed')
-    }
-
-    return data
-  }
-
   useEffect(() => {
     let active = true
 
@@ -69,7 +50,7 @@ export default function Applications(){
       }
 
       try {
-        const data = await fetchWithAuth(`${API_BASE}/applications`)
+        const data = await apiFetch(`${API_BASE}/applications`)
         if (active) {
           setApplications(Array.isArray(data) ? data.map(normalizeApplication) : [])
           setError('')
@@ -107,9 +88,8 @@ export default function Applications(){
 
   async function updateStatus(appId, nextStatus) {
     try {
-      const updated = await fetchWithAuth(`${API_BASE}/applications/${appId}`, {
+      const updated = await apiFetch(`${API_BASE}/applications/${appId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus }),
       })
 

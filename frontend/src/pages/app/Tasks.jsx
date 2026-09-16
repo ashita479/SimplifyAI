@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import TaskModal from '../../components/TaskModal'
-
-const API_BASE = 'http://localhost:5000/api'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 function inferPriority(task) {
   const dueDate = task?.dueDate || task?.due || ''
@@ -37,24 +36,6 @@ export default function Tasks(){
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  async function fetchWithAuth(url, options={}) {
-    const token = localStorage.getItem('token')
-    const headers = { ...(options.headers || {}) }
-
-    if (token) {
-      headers.Authorization = `Bearer ${token}`
-    }
-
-    const res = await fetch(url, { ...options, headers })
-    const data = await res.json().catch(() => ({}))
-
-    if (!res.ok) {
-      throw new Error(data?.message || 'Request failed')
-    }
-
-    return data
-  }
-
   async function loadTasksAndOpportunities() {
     const token = localStorage.getItem('token')
     if (!token) {
@@ -65,8 +46,8 @@ export default function Tasks(){
 
     try {
       const [taskData, opportunityData] = await Promise.all([
-        fetchWithAuth(`${API_BASE}/tasks`),
-        fetchWithAuth(`${API_BASE}/opportunities`),
+        apiFetch(`${API_BASE}/tasks`),
+        apiFetch(`${API_BASE}/opportunities`),
       ])
 
       const normalizedTasks = Array.isArray(taskData) ? taskData.map(normalizeTask) : []
@@ -96,9 +77,8 @@ export default function Tasks(){
     }
 
     try {
-      const updated = await fetchWithAuth(`${API_BASE}/tasks/${task.id}`, {
+      const updated = await apiFetch(`${API_BASE}/tasks/${task.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ completed: !task.completed }),
       })
 
@@ -111,9 +91,8 @@ export default function Tasks(){
 
   async function addTask(task) {
     try {
-      const created = await fetchWithAuth(`${API_BASE}/tasks`, {
+      const created = await apiFetch(`${API_BASE}/tasks`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: task.title,
           description: task.related || '',
@@ -133,7 +112,7 @@ export default function Tasks(){
 
   async function deleteTask(taskId) {
     try {
-      await fetchWithAuth(`${API_BASE}/tasks/${taskId}`, { method: 'DELETE' })
+      await apiFetch(`${API_BASE}/tasks/${taskId}`, { method: 'DELETE' })
       setTasks(prev => prev.filter(task => (task.id || task._id) !== taskId))
       setError('')
     } catch (err) {

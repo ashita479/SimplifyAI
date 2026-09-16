@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 export default function Add(){
   const [text, setText] = useState('')
@@ -26,19 +27,13 @@ export default function Add(){
         return
       }
 
-      const extractRes = await fetch('http://localhost:5000/api/ai/extract', {
+      const extractedData = await apiFetch(`${API_BASE}/ai/extract`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify({ rawText: text }),
       })
 
-      const extractedData = await extractRes.json().catch(() => ({}))
-
-      if(!extractRes.ok || !extractedData || typeof extractedData !== 'object') {
-        setError(extractedData?.message || 'Unable to analyze the opportunity information.')
+      if(!extractedData || typeof extractedData !== 'object') {
+        setError('Unable to analyze the opportunity information.')
         setIsLoading(false)
         return
       }
@@ -48,22 +43,10 @@ export default function Add(){
         sourceText: text,
       }
 
-      const createRes = await fetch('http://localhost:5000/api/opportunities', {
+      await apiFetch(`${API_BASE}/opportunities`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       })
-
-      const created = await createRes.json().catch(() => ({}))
-
-      if(!createRes.ok) {
-        setError(created?.message || 'Unable to save the opportunity.')
-        setIsLoading(false)
-        return
-      }
 
       navigate('/app/opportunities')
     } catch (err) {

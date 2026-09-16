@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import OpportunityCard from '../../components/OpportunityCard'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 function getPriorityLabel(opp){
   const value = String(opp?.priority || '').trim().toLowerCase()
@@ -44,21 +45,9 @@ export default function Opportunities(){
       }
 
       try {
-        const res = await fetch('http://localhost:5000/api/opportunities', {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        })
-
-        const data = await res.json().catch(() => [])
+        const data = await apiFetch(`${API_BASE}/opportunities`)
 
         if(!active) return
-
-        if(!res.ok) {
-          setError(data?.message || 'Unable to load opportunities.')
-          setOpportunities([])
-          return
-        }
 
         setOpportunities(Array.isArray(data) ? data : [])
         setError('')

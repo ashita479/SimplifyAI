@@ -1,4 +1,8 @@
+const path = require('path');
+const dotenv = require('dotenv');
 const jwt = require('jsonwebtoken');
+
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || req.headers.Authorization;

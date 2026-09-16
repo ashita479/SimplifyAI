@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Stepper from '../components/Stepper'
 import BrandLogo from '../components/BrandLogo'
 import Chip from '../components/Chip'
+import { apiFetch, API_BASE } from '../lib/api'
 
 const YEARS = ['1st Year','2nd Year','3rd Year','4th Year']
 const BRANCHES = ['Computer Engineering','Information Technology','Electronics','Mechanical','Civil','Other']
@@ -34,26 +35,19 @@ export default function ProfileSetup(){
       }
 
       try {
-        const res = await fetch('http://localhost:5000/api/profile', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const profile = await apiFetch(`${API_BASE}/profile`)
 
         if(!active) return
 
-        if(res.ok){
-          const profile = await res.json().catch(() => null)
-          if(profile){
-            setData(prev => ({
-              ...prev,
-              year: profile.year || '',
-              branch: profile.branch || '',
-              skills: Array.isArray(profile.skills) ? profile.skills : [],
-              interests: Array.isArray(profile.interests) ? profile.interests : [],
-              roles: Array.isArray(profile.targetRoles) ? profile.targetRoles : [],
-            }))
-          }
+        if(profile){
+          setData(prev => ({
+            ...prev,
+            year: profile.year || '',
+            branch: profile.branch || '',
+            skills: Array.isArray(profile.skills) ? profile.skills : [],
+            interests: Array.isArray(profile.interests) ? profile.interests : [],
+            roles: Array.isArray(profile.targetRoles) ? profile.targetRoles : [],
+          }))
         }
       } catch (err) {
         // ignore missing/no profile and keep existing form flow
@@ -122,7 +116,7 @@ export default function ProfileSetup(){
     if(!validateStep()) return
 
     const token = localStorage.getItem('token')
-    if(!token){
+    if(!token || !String(token).trim()){
       setErrors({ submit: 'Please log in again.' })
       return
     }
@@ -139,21 +133,10 @@ export default function ProfileSetup(){
         targetRoles: data.roles,
       }
 
-      const res = await fetch('http://localhost:5000/api/profile', {
+      await apiFetch(`${API_BASE}/profile`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       })
-
-      const result = await res.json().catch(() => ({}))
-
-      if(!res.ok){
-        setErrors({ submit: result?.message || 'Unable to save your profile right now.' })
-        return
-      }
 
       navigate('/app/dashboard')
     } catch (err) {

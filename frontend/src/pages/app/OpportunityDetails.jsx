@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 export default function OpportunityDetails(){
   const { id } = useParams()
@@ -29,25 +30,9 @@ export default function OpportunityDetails(){
       }
 
       try {
-        const res = await fetch(`http://localhost:5000/api/opportunities/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        const data = await res.json().catch(() => null)
+        const data = await apiFetch(`${API_BASE}/opportunities/${id}`)
 
         if (!active) return
-
-        if (!res.ok) {
-          if (res.status === 404) {
-            setOpp(null)
-          } else {
-            setOpp(null)
-          }
-          setLoading(false)
-          return
-        }
 
         setOpp(data)
         setStatus('New')

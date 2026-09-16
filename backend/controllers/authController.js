@@ -1,6 +1,10 @@
 const bcrypt = require('bcryptjs');
+const path = require('path');
+const dotenv = require('dotenv');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 
 async function signup(req, res) {
   try {

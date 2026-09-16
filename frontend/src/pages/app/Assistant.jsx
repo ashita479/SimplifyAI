@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 const SUGGESTED = [
   'What should I work on today?',
@@ -9,7 +10,7 @@ const SUGGESTED = [
 
 export default function Assistant(){
   const [messages, setMessages] = useState([
-    {from: 'ai', text: 'Hi Ashita 👋 I’ve looked at your opportunities and deadlines. What would you like to work on?'}
+    {from: 'ai', text: 'Hi there 👋 I’ve looked at your opportunities and deadlines. What would you like to work on?'}
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,20 +31,10 @@ export default function Assistant(){
         throw new Error('Please log in to use the assistant.')
       }
 
-      const res = await fetch('http://localhost:5000/api/agent', {
+      const data = await apiFetch(`${API_BASE}/agent`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify({ message: text }),
       })
-
-      const data = await res.json().catch(() => ({}))
-
-      if (!res.ok) {
-        throw new Error(data?.message || 'The assistant could not respond right now.')
-      }
 
       setMessages(prev => {
         const next = [...prev]

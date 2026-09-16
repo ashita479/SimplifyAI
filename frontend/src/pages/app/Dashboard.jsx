@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import StatCard from '../../components/StatCard'
+import { apiFetch, API_BASE } from '../../lib/api'
 
 function displayDate(dateValue){
   if(!dateValue) return 'No deadline'
@@ -9,7 +10,13 @@ function displayDate(dateValue){
 }
 
 function getGreetingName(profile){
-  if(profile && profile.fullName) return profile.fullName.split(' ')[0]
+  if (profile && profile.user && profile.user.name) return profile.user.name.split(' ')[0]
+  try {
+    const savedUser = JSON.parse(localStorage.getItem('user') || '{}')
+    if (savedUser && savedUser.name) return savedUser.name.split(' ')[0]
+  } catch (err) {
+    // ignore malformed local user data
+  }
   return 'there'
 }
 
@@ -57,31 +64,19 @@ export default function Dashboard(){
       }
 
       try {
-        const requests = [
-          fetch('http://localhost:5000/api/opportunities', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('http://localhost:5000/api/tasks', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('http://localhost:5000/api/applications', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('http://localhost:5000/api/profile', { headers: { Authorization: `Bearer ${token}` } }),
-        ]
-
-        const [oppsRes, tasksRes, appsRes, profileRes] = await Promise.all(requests)
-
-        const oppList = oppsRes.ok ? await oppsRes.json().catch(()=>[]) : []
-        const taskList = tasksRes.ok ? await tasksRes.json().catch(()=>[]) : []
-        const appList = appsRes.ok ? await appsRes.json().catch(()=>[]) : []
-        const profileData = profileRes.ok ? await profileRes.json().catch(()=>null) : null
+        const [oppList, taskList, appList, profileData] = await Promise.all([
+          apiFetch(`${API_BASE}/opportunities`),
+          apiFetch(`${API_BASE}/tasks`),
+          apiFetch(`${API_BASE}/applications`),
+          apiFetch(`${API_BASE}/profile`),
+        ])
 
         if(active){
           setOpportunities(Array.isArray(oppList) ? oppList : [])
           setTasks(Array.isArray(taskList) ? taskList : [])
           setApplications(Array.isArray(appList) ? appList : [])
-          setProfile(profileData)
+          setProfile(profileData || null)
           setError('')
-        }
-
-        const failed = [oppsRes, tasksRes, appsRes, profileRes].filter(r => !r.ok)
-        if(active && failed.length && !oppsRes.ok && !tasksRes.ok && !appsRes.ok && !profileRes.ok){
-          setError('Unable to load dashboard data right now.')
         }
       } catch (err) {
         if(active){
